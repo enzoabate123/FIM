@@ -17,7 +17,7 @@ html, body { height: 100%; background: transparent; }
 .frame {
   height: 100%; display: flex; flex-direction: column; overflow: hidden;
   background:
-    radial-gradient(circle at 50% 50%, rgba(80, 210, 190, 0.07) 0.9px, transparent 1.3px) 0 0 / 8px 8px,
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent) 11%, transparent) 0.9px, transparent 1.3px) 0 0 / 8px 8px,
     var(--bg);
   color: var(--ink);
   border: 1px solid var(--line-hi);
@@ -276,6 +276,16 @@ html, body { height: 100%; background: transparent; }
 .picks { display: flex; flex-wrap: wrap; gap: 6px; }
 .picks .chord { padding: 4px; }
 .picks .cap { height: 26px; min-width: 0; padding: 0 9px 2px; font-size: var(--t-small); }
+.color-wrap { display: flex; flex-direction: column; gap: 10px; }
+.colors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.swatch { display: flex; align-items: center; gap: 8px; padding: 7px 9px; font: 500 var(--t-small)/1.2 var(--mono); color: var(--ink-2); cursor: pointer; text-align: left; }
+.swatch:hover { color: var(--ink); --bc: var(--line-hi); }
+.swatch[aria-checked="true"] { color: var(--ink); --bc: var(--accent); --fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.swatch-dot { width: 10px; height: 10px; flex: none; }
+.color-custom { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; width: fit-content; font: 500 var(--t-small)/1.2 var(--mono); color: var(--ink-2); cursor: pointer; }
+.color-custom:hover { color: var(--ink); --bc: var(--line-hi); }
+.color-custom.on { color: var(--ink); --bc: var(--accent); --fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.color-custom input[type="color"] { width: 18px; height: 18px; padding: 0; border: 1px solid var(--line-hi); background: transparent; cursor: pointer; }
 .body .field { flex: 1; }
 .body .field.select { flex: 1 1 auto; }
 /* Same size as the buttons beside them. Desktop webviews only, so the iOS zoom-on-focus rule doesn't apply. */
@@ -349,7 +359,7 @@ html, body { height: 100%; background: transparent; }
 
 /* Tooltip: a small LED-framed card against its control, dissolving in like the rows. */
 .tip {
-  position: fixed; z-index: 20; width: max-content; padding: 6px 10px; --bc: var(--line-hi); --fill: #08201f;
+  position: fixed; z-index: 20; width: max-content; padding: 6px 10px; --bc: var(--line-hi); --fill: var(--panel);
   font-size: var(--t-small); line-height: 1.45; color: var(--ink);
 }
 .tip[hidden] { display: none; }

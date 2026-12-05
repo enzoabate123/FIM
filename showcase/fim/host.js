@@ -532,6 +532,7 @@
     if (m.kind === 'notch') { if (FIM.notch) { FIM.notch.enabled = !!m.on; if (m.style) FIM.notch.style = m.style; if (!m.on) FIM.notch.close(); } return; }
     if (m.kind === 'sound') { if (FIM.sfx) FIM.sfx.enabled = m.on; return; }
     if (m.kind === 'size') { for (const t of FIM.tiles ?? []) t.creature.setForm?.(m.size); return; }
+    if (m.kind === 'color') { FIM.applyTheme?.(m.color); for (const t of FIM.tiles ?? []) t.creature.setColor?.(m.color); return; }
     if (m.kind === 'look') {
       for (const t of FIM.tiles ?? []) t.creature.setLook?.(m.look);
       field.setAttribute('aria-label', `Message for ${NAMES[m.look] ?? NAMES.fim}`);

@@ -21,9 +21,9 @@
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
   // ---------- look ----------
-  const INK = '#dcfff6', ACCENT = '#78ffe2';
+  const INK = '#fff0dc', ACCENT = '#ffa848';
   // The LED levels FIM is drawn in (12-sidekick.js), level 0 never drawn here: the capsule is the dark.
-  const PAL = [null, 'rgb(14,92,96)', 'rgb(40,196,184)', 'rgb(120,255,226)', 'rgb(230,255,250)'];
+  const PAL = [null, 'rgb(116,44,10)', 'rgb(228,108,22)', 'rgb(255,168,72)', 'rgb(255,240,220)'];
   const L = PAL.length - 1;
   // Fillet where the capsule meets the top edge, flowing into the screen like the notch's own corners.
   const FILLET = 9;
@@ -870,6 +870,11 @@
       };
     },
     close,
+    setColor(color) {
+      if (!R.paletteFor) return;
+      const p = R.paletteFor(color);
+      for (let i = 1; i <= L; i++) PAL[i] = `rgb(${p[i][0]},${p[i][1]},${p[i][2]})`;
+    },
     rect: () => R.notchRect(),
     // The host says whether a turn is still going, so an answered prompt goes back to thinking instead of closing.
     _busy: null,

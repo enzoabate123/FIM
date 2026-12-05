@@ -4,11 +4,13 @@
   const R = window.FIM;
   if (!R || typeof document === 'undefined') return;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const ACC = '#78ffe2', HOT = '#e6fffa', MID = '#28c4b8', DEEP = '#0e5c60', EDGE = 'rgba(3,39,34,0.6)';
-  const GLASS = 'rgba(6,22,24,0.94)', TEXT = '#dcfff6', DIM = '#8ab8b0', CORAL = '#ff8a7a', NOTE = '#e9a196';
+  let ACC = '#ffa848', HOT = '#fff0dc', MID = '#e46c16', DEEP = '#742c0a', EDGE = 'rgba(22,9,3,0.6)';
+  let GLASS = 'rgba(22,9,3,0.94)', TEXT = '#fff0dc', DIM = '#b88c68';
+  const CORAL = '#ff8a7a', NOTE = '#e9a196';
   const MONO = '"Martian Mono", "FIM Arabic", ui-monospace, monospace';
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
+  const toHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 
   // The outline, clockwise from the top-left; tail: { side: 'top'|'right'|'bottom'|'left', at, to: [x, y] } adds a
   // stepped tail on that side, centred at `at` along it and stepping toward the point `to`.
@@ -102,7 +104,8 @@
 
   // A pixel button like the drawings' chips (ink.js): filled is teal with dark ink, otherwise dark glass with a teal
   // edge and light ink. focus adds a bright ring, so the keyboard's choice shows; down presses it into its shadow.
-  const CHIP_F = `700 11px ${MONO}`, INK_DARK = '#032722';
+  const CHIP_F = `700 11px ${MONO}`;
+  let INK_DARK = '#1a0902';
   const mix = (a, b, k) => `rgb(${hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * k)).join(',')})`;
   const chipW = (label) => Math.round(textW(label, CHIP_F) + 22);
   function chip(c, x, y, w, h, label, o = {}) {
@@ -124,5 +127,16 @@
     c.restore();
   }
 
-  R.glass = { ACC, HOT, MID, DEEP, EDGE, GLASS, TEXT, DIM, CORAL, NOTE, MONO, rgba, stepped, steppedPath, chrome, textW, typed, wrapRows, ringPts, pen, chip, chipW, CHIP_H: 23 };
+  function setColor(color) {
+    if (!R.paletteFor) return;
+    const p = R.paletteFor(color);
+    ACC = toHex(p[3]); HOT = toHex(p[4]); MID = toHex(p[2]); DEEP = toHex(p[1]);
+    EDGE = `rgba(${p[0][0]},${p[0][1]},${p[0][2]},0.6)`;
+    GLASS = `rgba(${p[0][0]},${p[0][1]},${p[0][2]},0.94)`;
+    TEXT = HOT;
+    DIM = toHex([Math.round(p[4][0] * 0.52 + p[1][0] * 0.48), Math.round(p[4][1] * 0.52 + p[1][1] * 0.48), Math.round(p[4][2] * 0.52 + p[1][2] * 0.48)]);
+    INK_DARK = toHex([Math.round(p[0][0] * 0.65), Math.round(p[0][1] * 0.65), Math.round(p[0][2] * 0.65)]);
+    Object.assign(R.glass, { ACC, HOT, MID, DEEP, EDGE, GLASS, TEXT, DIM });
+  }
+  R.glass = { ACC, HOT, MID, DEEP, EDGE, GLASS, TEXT, DIM, CORAL, NOTE, MONO, rgba, stepped, steppedPath, chrome, textW, typed, wrapRows, ringPts, pen, chip, chipW, CHIP_H: 23, setColor };
 })();

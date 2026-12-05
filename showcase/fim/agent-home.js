@@ -22,7 +22,7 @@
 
   const css = `
 .ah-col { position: fixed; left: 0; top: 0; z-index: 5; width: 300px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; will-change: transform; }
-.ah, .ahs { --ink: #e8fffa; --ink-2: #b4d8d1; --ink-3: #8ab8b0; --accent: #78ffe2; --line-hi: #2f7c74; --line-hot: #4fbfa9; --note: #e9a196;
+.ah, .ahs { --note: #e9a196;
   --s: 2px; --ease: cubic-bezier(.2, .8, .2, 1);
   --notch: polygon(
     calc(var(--s) * 2) 0, calc(100% - var(--s) * 2) 0, calc(100% - var(--s) * 2) var(--s), calc(100% - var(--s)) var(--s),
@@ -31,10 +31,10 @@
     calc(100% - var(--s) * 2) calc(100% - var(--s)), calc(100% - var(--s) * 2) 100%, calc(var(--s) * 2) 100%,
     calc(var(--s) * 2) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--s) * 2),
     0 calc(100% - var(--s) * 2), 0 calc(var(--s) * 2), var(--s) calc(var(--s) * 2), var(--s) var(--s), calc(var(--s) * 2) var(--s));
-  pointer-events: auto; cursor: default; box-sizing: border-box; padding: 2px; background: var(--line-hot); color: #051214; clip-path: var(--notch);
+  pointer-events: auto; cursor: default; box-sizing: border-box; padding: 2px; background: var(--line-hot, #d97728); color: var(--bg, #160903); clip-path: var(--notch);
   font: 400 12px/1.45 "Martian Mono", "FIM Arabic", ui-monospace, Menlo, monospace;
-  filter: drop-shadow(0 0 10px rgba(120, 255, 226, .18)) drop-shadow(0 8px 22px rgba(0, 0, 0, .45)); }
-.ah-in, .ahs-in { background: rgba(5, 18, 20, .97); color: var(--ink); clip-path: var(--notch); }
+  filter: drop-shadow(0 0 10px var(--glow, rgba(255, 168, 72, .18))) drop-shadow(0 8px 22px rgba(0, 0, 0, .45)); }
+.ah-in, .ahs-in { background: var(--glass, rgba(22, 9, 3, .97)); color: var(--ink, #fff0dc); clip-path: var(--notch); }
 /* Panels unfold on the way in and only dissolve on the way out: the entrance is a one-way keyframe, the exit
    is just the opacity transition (260 ms). */
 .ah { transform-origin: top right; opacity: 0; transition: opacity .26s ease-out; }

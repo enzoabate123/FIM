@@ -18,6 +18,70 @@
     lines: fixed(4, [[0, 0, 0, 0], [8, 8, 8, 8], [4, 4, 4, 4], [12, 12, 12, 12]].map((r, i) => r.map((v) => v + i))),
   };
 
+  const COLOR_PRESETS = {
+    orange: [[22, 9, 3], [116, 44, 10], [228, 108, 22], [255, 168, 72], [255, 240, 220]],
+    cyan: [[4, 16, 18], [14, 92, 96], [40, 196, 184], [120, 255, 226], [230, 255, 250]],
+    amber: [[20, 14, 3], [112, 78, 12], [218, 164, 32], [255, 214, 96], [255, 248, 220]],
+    red: [[22, 5, 5], [118, 22, 22], [222, 56, 52], [255, 118, 106], [255, 232, 228]],
+    green: [[4, 18, 8], [16, 98, 36], [44, 202, 84], [112, 255, 146], [228, 255, 234]],
+    blue: [[4, 12, 24], [18, 62, 124], [48, 138, 232], [118, 194, 255], [228, 244, 255]],
+    violet: [[14, 6, 22], [72, 28, 118], [148, 76, 226], [202, 142, 255], [244, 232, 255]],
+    pink: [[22, 6, 16], [114, 26, 78], [222, 70, 162], [255, 136, 206], [255, 232, 246]],
+    white: [[12, 13, 16], [68, 72, 82], [150, 158, 174], [222, 228, 240], [252, 254, 255]],
+  };
+  const clampByte = (v) => Math.max(0, Math.min(255, Math.round(v)));
+  const mixRgb = (a, b, t) => [clampByte(a[0] + (b[0] - a[0]) * t), clampByte(a[1] + (b[1] - a[1]) * t), clampByte(a[2] + (b[2] - a[2]) * t)];
+  const toHex = (c) => '#' + c.map((v) => clampByte(v).toString(16).padStart(2, '0')).join('');
+  const parseHex = (s) => {
+    if (typeof s !== 'string') return null;
+    const m = /^#?([0-9a-f]{6})$/i.exec(s.trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  FIM.COLOR_PRESETS = COLOR_PRESETS;
+  FIM.paletteFor = (color) => {
+    if (typeof color === 'string' && COLOR_PRESETS[color]) return COLOR_PRESETS[color].map((c) => [...c]);
+    const rgb = parseHex(color);
+    if (!rgb) return COLOR_PRESETS.orange.map((c) => [...c]);
+    const dark = [4, 4, 4], white = [255, 255, 255];
+    return [
+      mixRgb(dark, rgb, 0.08),
+      mixRgb(dark, rgb, 0.44),
+      mixRgb(dark, rgb, 0.86),
+      mixRgb(rgb, white, 0.24),
+      mixRgb(rgb, white, 0.86),
+    ];
+  };
+  FIM.themeFor = (color) => {
+    const p = FIM.paletteFor(color);
+    return {
+      '--bg': toHex(p[0]),
+      '--panel': toHex(mixRgb(p[0], p[1], 0.12)),
+      '--glass': `rgba(${p[0][0]}, ${p[0][1]}, ${p[0][2]}, 0.96)`,
+      '--glow': `rgba(${p[3][0]}, ${p[3][1]}, ${p[3][2]}, 0.18)`,
+      '--ink': toHex(p[4]),
+      '--ink-2': toHex(mixRgb(p[4], p[2], 0.34)),
+      '--ink-3': toHex(mixRgb(p[4], p[1], 0.52)),
+      '--accent': toHex(p[3]),
+      '--accent-hi': toHex(mixRgb(p[3], p[4], 0.45)),
+      '--accent-lo': toHex(p[2]),
+      '--accent-ink': toHex(mixRgb([0, 0, 0], p[0], 0.65)),
+      '--line': toHex(mixRgb(p[0], p[1], 0.55)),
+      '--line-hi': toHex(mixRgb(p[1], p[2], 0.35)),
+      '--line-hot': toHex(mixRgb(p[2], p[3], 0.35)),
+    };
+  };
+  FIM.applyTheme = (color) => {
+    const vars = FIM.themeFor(color);
+    if (typeof document !== 'undefined' && document.documentElement) {
+      for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
+    }
+    FIM.glass?.setColor?.(color);
+    FIM.notch?.setColor?.(color);
+    return vars;
+  };
+
   FIM.ditherKit = (o) => ({
     id: o.id,
     label: o.label,
@@ -25,7 +89,7 @@
     create(env) {
       const { clamp, rand } = FIM;
       const S = (n) => FIM.sfx?.play(n);
-      const PAL = o.pal, L = PAL.length - 1;
+      const PAL = o.pal.map((c) => [...c]), L = PAL.length - 1;
       const { n: PN, t: PT } = PATTERNS[o.pattern ?? 'bayer4'], PM = PN - 1;
       // The dither pattern is pinned to the screen, or to the body while it follows the cursor (tox, toy: its cell),
       // so the shading doesn't crawl across it as it moves.
@@ -33,6 +97,13 @@
       const th = (gx, gy) => PT[((gy - toy) & PM) * PN + ((gx - tox) & PM)];
       const K = o.matrix ? 4 : 1;
       const GAP = PAL[0].map((c) => (c * 0.7) | 0);
+      const applyColor = (c) => {
+        const next = FIM.paletteFor(c);
+        for (let i = 0; i < PAL.length && i < next.length; i++) {
+          PAL[i][0] = next[i][0]; PAL[i][1] = next[i][1]; PAL[i][2] = next[i][2];
+        }
+        GAP[0] = (PAL[0][0] * 0.7) | 0; GAP[1] = (PAL[0][1] * 0.7) | 0; GAP[2] = (PAL[0][2] * 0.7) | 0;
+      };
       const SCAN = o.scan ?? 1;
       const m = new FIM.Mover(env, { speed: o.speed ?? 95, accel: 2.4 });
       const face = new FIM.Face();
@@ -593,6 +664,7 @@
         morph,
         get look() { return look; },
         setLook(l) { look = pickLook(l); jst.spin = 0; jst.tail = null; },
+        setColor(c) { applyColor(c); },
         resize(env) {
           lastEnv = env;
           const S = FIM.unit(env);

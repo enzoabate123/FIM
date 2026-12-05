@@ -33,18 +33,18 @@
 }
 
 :root {
-  --bg: #051214;
-  --panel: #071a1c;
-  --ink: #e8fffa;
-  --ink-2: #b4d8d1;
-  --ink-3: #8ab8b0;
-  --accent: #78ffe2;
-  --accent-hi: #a8ffed;
-  --accent-lo: #5ce6c9;
-  --accent-ink: #032722;
-  --line: #1d4a48;
-  --line-hi: #2f7c74;
-  --line-hot: #4fbfa9;
+  --bg: #160903;
+  --panel: #1f0d04;
+  --ink: #fff0dc;
+  --ink-2: #e3c2a4;
+  --ink-3: #b88c68;
+  --accent: #ffa848;
+  --accent-hi: #ffd296;
+  --accent-lo: #e46c16;
+  --accent-ink: #1a0902;
+  --line: #4d220a;
+  --line-hi: #8a3d12;
+  --line-hot: #d97728;
   --danger: #ffb4a8;
   --ease: cubic-bezier(.2, .8, .2, 1);
   --display: "Doto", ui-monospace, monospace;
