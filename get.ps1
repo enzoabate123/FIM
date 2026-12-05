@@ -1,13 +1,13 @@
 # FIM one-line installer for Windows 10 and 11 (stock Windows PowerShell 5.1 and the built-in curl.exe).
 #
-#   curl.exe -fsSL https://raw.githubusercontent.com/enzoabate123/jarvis-fim/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
+#   curl.exe -fsSL https://raw.githubusercontent.com/enzoabate123/FIM/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
 #
 # Downloads the latest release's installer, runs it silently (per user, no admin prompt) and opens FIM.
 # Use curl.exe, not curl: in Windows PowerShell 5.1, curl is an alias for Invoke-WebRequest.
 #
 # Environment:
 #   FIM_VERSION   install that release (for example v0.2.0) instead of the latest
-#   FIM_REPO      GitHub owner/repo to download from (default enzoabate123/jarvis-fim)
+#   FIM_REPO      GitHub owner/repo to download from (default enzoabate123/FIM)
 #   FIM_URL       exact installer URL to use instead
 #   FIM_NO_OPEN   set to 1 to install without starting FIM
 #
@@ -21,7 +21,7 @@
 
   # Keep in step with the "Attach to a draft release" step in .github/workflows/release.yml.
   $name = 'FIM-windows-x64-setup.exe'
-  $repo = if ($env:FIM_REPO) { $env:FIM_REPO } else { 'enzoabate123/jarvis-fim' }
+  $repo = if ($env:FIM_REPO) { $env:FIM_REPO } else { 'enzoabate123/FIM' }
   $url = $env:FIM_URL
   if (-not $url) {
     if ($env:FIM_VERSION) { $url = "https://github.com/$repo/releases/download/$($env:FIM_VERSION)/$name" }

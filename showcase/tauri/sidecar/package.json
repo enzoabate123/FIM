@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/enzoabate123/jarvis-fim.git",
+    "url": "https://github.com/enzoabate123/FIM.git",
     "directory": "showcase/tauri/sidecar"
   },
   "type": "module",

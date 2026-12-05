@@ -117,4 +117,4 @@ Changes to this notice are made in this file on GitHub, so its history shows wha
 
 ## Questions
 
-[Open an issue](https://github.com/enzoabate123/jarvis-fim/issues).
+[Open an issue](https://github.com/enzoabate123/FIM/issues).

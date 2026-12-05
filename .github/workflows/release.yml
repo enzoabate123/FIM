@@ -13,7 +13,7 @@
 # and createUpdaterArtifacts on, each build also uploads a signed update bundle and the manifest job writes latest.json;
 # without them there's no latest.json.
 #
-# Asset names are stable (no version in them) so https://github.com/enzoabate123/jarvis-fim/releases/latest/download/<name>
+# Asset names are stable (no version in them) so https://github.com/enzoabate123/FIM/releases/latest/download/<name>
 # always points at the newest published release. get.sh and get.ps1 download these names:
 #   FIM-macos-arm64.dmg  FIM-macos-x64.dmg  FIM-windows-x64-setup.exe
 #   FIM-linux-x64.AppImage  FIM-linux-x64.deb  FIM-linux-x64.rpm

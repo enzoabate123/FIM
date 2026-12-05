@@ -4,8 +4,8 @@ version = "0.2.12"
 edition = "2021"
 license = "AGPL-3.0-only"
 description = "FIM: an AI desktop companion (based on Roamies)"
-repository = "https://github.com/enzoabate123/jarvis-fim"
-homepage = "https://github.com/enzoabate123/jarvis-fim"
+repository = "https://github.com/enzoabate123/FIM"
+homepage = "https://github.com/enzoabate123/FIM"
 
 [build-dependencies]
 tauri-build = { version = "=2.7.6", features = [] }

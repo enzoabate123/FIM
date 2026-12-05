@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # FIM one-line installer for macOS and Linux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/enzoabate123/jarvis-fim/main/get.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/enzoabate123/FIM/main/get.sh | bash
 #
 # macOS: downloads the latest release's DMG for this Mac's chip, puts FIM.app in /Applications (or
 # ~/Applications when /Applications isn't writable) and opens it. Files curl downloads carry no Gatekeeper
@@ -15,7 +15,7 @@
 #
 # Environment:
 #   FIM_VERSION    same as --version
-#   FIM_REPO       GitHub owner/repo to download from (default enzoabate123/jarvis-fim)
+#   FIM_REPO       GitHub owner/repo to download from (default enzoabate123/FIM)
 #   FIM_URL        exact file URL to install instead (file:// works; used for testing)
 #   FIM_APP_DIR    folder to install into (default /Applications on macOS, ~/Applications on Linux)
 #
@@ -119,7 +119,7 @@ EOF
 
 main() {
   local version="${FIM_VERSION:-}" open=1
-  local repo="${FIM_REPO:-enzoabate123/jarvis-fim}"
+  local repo="${FIM_REPO:-enzoabate123/FIM}"
 
   while [ $# -gt 0 ]; do
     case "$1" in
