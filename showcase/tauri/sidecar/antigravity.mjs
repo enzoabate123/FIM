@@ -1,7 +1,7 @@
-// Antigravity CLI (`agy`) as a native inference backend for Jarvis.
+// Antigravity CLI (`agy`) as a native inference backend for FIM.
 // Runs `agy --input-format stream-json --output-format stream-json` with a minimal custom agent
 // (`excludeDefaultComponents: true`, native tools limited to `read_file` for attached screenshots).
-// Jarvis tools execute in-process so safety.mjs, Allow prompts, MCP tools and redaction stay intact.
+// FIM tools execute in-process so safety.mjs, Allow prompts, MCP tools and redaction stay intact.
 import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { environmentSecrets, redactValue, resolveToolSchema } from '@kenkaiiii/g
 import { clearRuntimeModels, registerRuntimeModels } from '@kenkaiiii/gg-core';
 
 export const ANTIGRAVITY_PROVIDER = 'antigravity';
-export const AGENT_NAME = 'jarvis-inference-backend';
+export const AGENT_NAME = 'fim-inference-backend';
 const MIN_CUSTOM_AGENT_VERSION = [1, 5, 16];
 const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh', 'max'];
 const DEFAULT_TOOL_TIMEOUT_MS = 120_000;
@@ -25,7 +25,7 @@ const SIGNED_OUT = 'Antigravity CLI is not signed in. Sign in to Antigravity fir
 
 const CUSTOM_AGENT_MD = `---
 name: ${AGENT_NAME}
-description: "Inference backend for Jarvis: no agy persona prompt and no agy tools beyond media read_file."
+description: "Inference backend for FIM: no agy persona prompt and no agy tools beyond media read_file."
 excludeDefaultComponents: true
 inheritMcp: false
 subagent: false
@@ -34,10 +34,10 @@ tools:
   - read_file
 ---
 # Role
-You are the language model behind Jarvis, used as an inference backend. Each user message carries Jarvis's system instructions, its tool schemas and the conversation. Follow them.
+You are the language model behind FIM, used as an inference backend. Each user message carries FIM's system instructions, its tool schemas and the conversation. Follow them.
 
 # Tools
-Jarvis executes every tool on the host. Ask for a tool ONLY by emitting <tool_call>{...}</tool_call> blocks in plain text as instructed in the user message. Your one native tool, read_file, exists ONLY to inspect an image file referenced as [Image](path), and for nothing else.
+FIM executes every tool on the host. Ask for a tool ONLY by emitting <tool_call>{...}</tool_call> blocks in plain text as instructed in the user message. Your one native tool, read_file, exists ONLY to inspect an image file referenced as [Image](path), and for nothing else.
 `;
 
 // Fallback catalog if `agy models` fails transiently while `agy --version` succeeds.
@@ -95,7 +95,7 @@ export function resolveAntigravity(env = process.env) {
   return 'agy';
 }
 
-/** Parse `agy models` tab-separated output into Jarvis runtime ModelInfo entries. */
+/** Parse `agy models` tab-separated output into FIM runtime ModelInfo entries. */
 export function parseAgyModels(stdout) {
   const groups = new Map();
   const order = [];
@@ -147,7 +147,7 @@ export function parseAgyModels(stdout) {
   return { models, variants: nextVariants };
 }
 
-/** Resolve a Jarvis runtime model id + thinking level to the exact `agy --model` slug. */
+/** Resolve a FIM runtime model id + thinking level to the exact `agy --model` slug. */
 export function resolveAgyModelId(modelId, thinking) {
   const entry = variantMap.get(modelId);
   if (entry) {
@@ -344,13 +344,13 @@ function buildInitialPrompt(messages, tools, mediaDir, counter) {
   const sys = messages.filter((m) => m.role === 'system').map((m) => renderContent(m.content, mediaDir, counter)).filter(Boolean).join('\n\n');
   if (tools?.length) {
     parts.push([
-      'HEADLESS INFERENCE MODE FOR JARVIS:',
+      'HEADLESS INFERENCE MODE FOR FIM:',
       '- Never emit native function calls (except read_file on [Image](path) when an image is attached).',
-      '- To call a Jarvis tool, emit ONLY <tool_call>{"id":"call_1","name":"tool_name","arguments":{...}}</tool_call> blocks in plain text, then STOP immediately.',
+      '- To call a FIM tool, emit ONLY <tool_call>{"id":"call_1","name":"tool_name","arguments":{...}}</tool_call> blocks in plain text, then STOP immediately.',
       '- Never invent or simulate Tool Result blocks.',
       '- If no tool is needed, reply normally in plain text.',
       '',
-      `Available Jarvis tools (JSON schema):\n${formatToolSchemas(tools)}`,
+      `Available FIM tools (JSON schema):\n${formatToolSchemas(tools)}`,
     ].join('\n'));
   } else {
     parts.push('HEADLESS INFERENCE MODE: Never call native tools. Reply directly in plain text.');
@@ -378,7 +378,7 @@ function stripNulls(v) {
 }
 const preview = (c) => (typeof c === 'string' ? c : c.map((b) => (b.type === 'text' ? b.text : `[${b.type} ${b.mediaType}]`)).join('\n'));
 
-async function executeJarvisTool(tools, invalidCounts, name, args, toolCallId, signal, onEvent, maxToolResultChars) {
+async function executeFIMTool(tools, invalidCounts, name, args, toolCallId, signal, onEvent, maxToolResultChars) {
   const t0 = Date.now();
   onEvent({ type: 'tool_call_start', toolCallId, name, args });
   let content, details, isError = false, invalidArgAttempt;
@@ -470,7 +470,7 @@ function agyError(detail) {
 /**
  * AntigravityAgent: drop-in replacement for gg-agent's Agent / ClaudeCodeAgent.
  * Drives `agy --input-format stream-json --output-format stream-json` and executes
- * Jarvis tools in-process over <tool_call> turns.
+ * FIM tools in-process over <tool_call> turns.
  */
 export class AntigravityAgent {
   #running = false;
@@ -494,7 +494,7 @@ export class AntigravityAgent {
     const base = loopMsgs.length;
     const tools = o.tools ?? [];
     const maxTurns = o.maxTurns ?? 24;
-    const mediaDir = path.join(os.tmpdir(), `jarvis-agy-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+    const mediaDir = path.join(os.tmpdir(), `fim-agy-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
     const counter = { n: 0 };
     const invalidCounts = new Map();
     const bin = o.executable || resolveAntigravity();
@@ -666,7 +666,7 @@ export class AntigravityAgent {
         const results = [];
         for (const call of toolCalls) {
           if (o.signal?.aborted) return {};
-          const res = await executeJarvisTool(
+          const res = await executeFIMTool(
             tools,
             invalidCounts,
             call.name,

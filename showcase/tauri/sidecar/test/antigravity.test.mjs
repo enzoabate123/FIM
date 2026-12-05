@@ -50,11 +50,11 @@ const openAiStyle = parseToolCalls(`<tool_call>${JSON.stringify({ id: 'c2', type
 assert.deepEqual(openAiStyle.toolCalls, [{ id: 'c2', name: 'sum', arguments: { a: 2, b: 3 } }]);
 
 // 4. Custom agent writer
-const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-agy-home-'));
+const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'fim-agy-home-'));
 try {
   const agentArgs = ensureCustomAgent(tmpHome);
-  assert.deepEqual(agentArgs, ['--agent', 'jarvis-inference-backend']);
-  const md = fs.readFileSync(path.join(tmpHome, '.gemini', 'config', 'agents', 'jarvis-inference-backend', 'agent.md'), 'utf8');
+  assert.deepEqual(agentArgs, ['--agent', 'fim-inference-backend']);
+  const md = fs.readFileSync(path.join(tmpHome, '.gemini', 'config', 'agents', 'fim-inference-backend', 'agent.md'), 'utf8');
   assert.match(md, /excludeDefaultComponents: true/);
 
   // 5. AuthStorage round-trip for antigravity provider
@@ -91,7 +91,7 @@ try {
   const agent = new AntigravityAgent({
     model: 'agy/gemini-4-neon',
     thinking: 'low',
-    system: 'You are Jarvis.',
+    system: 'You are FIM.',
     executable: process.execPath,
     executableArgs: [mockScript],
     cwd: tmpHome,

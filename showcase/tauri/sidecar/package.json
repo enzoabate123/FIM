@@ -1,11 +1,11 @@
 {
-  "name": "jarvis-sidekick",
-  "description": "The Jarvis agent: a Node sidecar for the Jarvis desktop app (based on Roamies)",
+  "name": "fim-sidekick",
+  "description": "The FIM agent: a Node sidecar for the FIM desktop app (based on Roamies)",
   "private": true,
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",
-    "url": "https://github.com/EricTechPro/jarvis.git",
+    "url": "https://github.com/enzoabate123/jarvis-fim.git",
     "directory": "showcase/tauri/sidecar"
   },
   "type": "module",
