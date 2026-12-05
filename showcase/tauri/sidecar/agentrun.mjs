@@ -9,6 +9,7 @@ import { pointScale, registerRuntimeModels } from '@kenkaiiii/gg-core';
 import { pathToFileURL } from 'node:url';
 import { z } from 'zod';
 import { ClaudeCodeAgent } from './claudecode.mjs';
+import { AntigravityAgent } from './antigravity.mjs';
 import { CodexAgent } from './codex.mjs';
 import { agentEvents } from './agentstream.mjs';
 import { createTools } from './tools.mjs';
@@ -113,6 +114,7 @@ async function run({ agent: a, model: md, content }) {
   const Fake = process.env.JARVIS_FAKE_AGENT ? (await import(pathToFileURL(process.env.JARVIS_FAKE_AGENT).href)).default : null;
   if (Fake) agent = new Fake({ ...common, provider: md.provider });
   else if (route === 'claude-code') agent = new ClaudeCodeAgent({ ...common, executable: md.cc.executable, env: md.cc.env, cwd: a.dir });
+  else if (route === 'antigravity') agent = new AntigravityAgent({ ...common, executable: md.agy?.executable, env: md.agy?.env, cwd: a.dir });
   // Codex runs headless with our tools served to it over MCP (codex.mjs); md.codex is the CLI to run.
   // Types that make or move files (the Builder, Writer, Tidier) may let Codex write in their folder while actions are
   // allowed (checked again for every turn, so turning actions off mid-run reaches the next one); researchers and

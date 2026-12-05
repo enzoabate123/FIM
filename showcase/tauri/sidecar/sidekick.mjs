@@ -7,6 +7,7 @@
 import { CONFIG_PATH, DATA_DIR, JARVIS_DIR } from './datadir.mjs';
 import { Agent } from '@kenkaiiii/gg-agent';
 import { ClaudeCodeAgent, claudeCodeInstaller, closeSpare } from './claudecode.mjs';
+import { ANTIGRAVITY_PROVIDER, AntigravityAgent, forgetAntigravity, resolveAntigravity, signInWithAntigravity, syncAntigravity } from './antigravity.mjs';
 import { codexModels, probeCodex, resolveCodex } from './codex.mjs';
 import { SAFE, checkDrawAction, checkLink, checkMcpCall, checkOpen, checkRead, checkWrite, isYes, toolLog } from './safety.mjs';
 import { agentsRoot, createAgents, holdAfterLaunch, newsDesk, wantsAgent } from './agents.mjs';
@@ -113,12 +114,13 @@ const OAUTH = {
   anthropic: (cb, signal) => signInWithClaudeCode(auth, cb, { signal }),
   // The current sign-in's ID token skips OpenAI's account picker.
   openai: async (cb, signal) => { const previous = await auth.getCredentials(OPENAI_CHATGPT_KEY).catch(() => null); return loginChatGPT(cb, { ...(previous ? { previous } : {}), signal }); },
+  antigravity: (cb) => signInWithAntigravity(cb),
 };
-const PROVIDER_LABELS = { ...Object.fromEntries(AUTH_PROVIDERS.map((p) => [p.value, p.label])), local: 'Local models' };
+const PROVIDER_LABELS = { ...Object.fromEntries(AUTH_PROVIDERS.map((p) => [p.value, p.label])), antigravity: 'Antigravity', local: 'Local models' };
 // What a sign-in is called (the product), where the provider's label is the company.
-const SIGNIN_NAMES = { anthropic: 'Claude', openai: 'ChatGPT' };
-const MENU_PROVIDERS = ['anthropic', 'openai', ...AUTH_PROVIDERS.map((p) => p.value), 'local'].filter((v, i, a) => a.indexOf(v) === i);
-const FAST = { anthropic: 'claude-haiku-5-5', openai: 'gpt-6-luna', gemini: 'gemini-3.8-flash' };
+const SIGNIN_NAMES = { anthropic: 'Claude', openai: 'ChatGPT', antigravity: 'Antigravity' };
+const MENU_PROVIDERS = ['anthropic', 'openai', 'antigravity', ...AUTH_PROVIDERS.map((p) => p.value), 'local'].filter((v, i, a) => a.indexOf(v) === i);
+const FAST = { anthropic: 'claude-haiku-5-5', openai: 'gpt-6-luna', gemini: 'gemini-3.8-flash', antigravity: 'agy/gemini-4-neon' };
 
 // ---------- config ----------
 // On Windows, Ctrl+Alt is AltGr on many keyboards (Ctrl+Alt+S types "ś" in Polish), so it uses Ctrl+Shift.
@@ -544,7 +546,8 @@ function ensureModel() {
   const p = ['anthropic', 'openai', 'gemini', ...MENU_PROVIDERS].find((x) => runnable(x).length);
   if (!p) return false;
   config.provider = p;
-  config.model = fallbackModel([config.lastModels?.[p], FAST[p], getDefaultModel(p).id], (id) => canRun(p, id), runnable(p));
+  const defaultId = (() => { try { return getDefaultModel(p)?.id; } catch { return undefined; } })();
+  config.model = fallbackModel([config.lastModels?.[p], FAST[p], defaultId], (id) => canRun(p, id), runnable(p));
   saveConfig();
   return true;
 }
@@ -964,6 +967,10 @@ async function claudeCodeRoute(provider = config.provider) {
   if (provider !== 'anthropic' || !(await auth.hasClaudeCodeLogin().catch(() => false))) return null;
   return { executable: claudeCode.binary(), env: claudeCodeEnv() };
 }
+async function antigravityRoute(provider = config.provider) {
+  if (provider !== ANTIGRAVITY_PROVIDER || !(await auth.hasCredentials(ANTIGRAVITY_PROVIDER).catch(() => false))) return null;
+  return { executable: resolveAntigravity() };
+}
 // What a new agent runs on: the provider, model and route picked right now, with the chat's thinking level.
 async function agentModel(override) {
   await refreshAuth();
@@ -986,21 +993,21 @@ async function agentModel(override) {
   // The first model in line that can actually start: one whose route fails (Claude Code missing, say) is skipped, so a
   // background agent still starts on the next model instead of failing the launch.
   const order = [want, ...chainOrder()];
-  let use = null, slot = null, cc = null, failure = null;
+  let use = null, slot = null, cc = null, agy = null, failure = null;
   for (let tries = 0; tries < 4 && !use; tries++) {
     const { pick } = firstFree(order, limits), cand = pick ?? (tries === 0 || !failure ? defaultSpecPick() : null);
     if (!cand) break;
     const sl = want && cand.spec === want.spec ? (want.slot ?? slotOf(want.spec)) : cand.slot;
-    try { cc = await claudeCodeRoute(cand.provider); use = cand; slot = sl; }
+    try { cc = await claudeCodeRoute(cand.provider); agy = await antigravityRoute(cand.provider); use = cand; slot = sl; }
     catch (e) { failure = e; logLine('agent_route', { spec: cand.spec, error: String(e.message) }); const i = order.findIndex((p) => p?.spec === cand.spec); if (i >= 0) order.splice(i, 1); else break; }
   }
   if (!use) throw failure ?? new Error(`No AI model is ready for an agent. Tell ${userName} to check the Model page in ${PANEL}.`);
   const provider = use.provider, model = use.model;
-  const m = getModel(model), c = cc ? {} : await credsFor(provider, model).catch(() => ({}));
+  const m = getModel(model), c = (cc || agy) ? {} : await credsFor(provider, model).catch(() => ({}));
   return {
-    provider, model, route: cc ? 'claude-code' : 'api', cc: cc ?? undefined,
+    provider, model, route: cc ? 'claude-code' : agy ? 'antigravity' : 'api', cc: cc ?? undefined, agy: agy ?? undefined,
     thinking: thinkingFor(slot, provider, model),
-    baseUrl: c.baseUrl, modelInfo: provider === 'local' ? m : undefined, budget: Math.round(getContextWindow(model, { provider }) * 0.6),
+    baseUrl: c.baseUrl, modelInfo: (provider === 'local' || provider === ANTIGRAVITY_PROVIDER) ? m : undefined, budget: Math.round(getContextWindow(model, { provider }) * 0.6),
   };
 }
 let agentRoute = null;
@@ -1016,12 +1023,12 @@ function thinkingFor(slot, provider, model) {
   if (!supported.length) return setting === 'off' ? undefined : (setting || CHAT_THINKING) ?? undefined;
   return resolveEffort(setting, supported, CHAT_THINKING) ?? undefined;
 }
-function makeAgent(cc) {
+function makeAgent(cc, agy) {
   const m = getModel(config.model);
   controller = new AbortController();
   const prior = forProvider(session?.messages ?? [], session?.provider, config.provider);
   if (session) { session.provider = config.provider; session.model = config.model; }
-  agentRoute = cc ? 'claude-code' : 'api';
+  agentRoute = cc ? 'claude-code' : agy ? 'antigravity' : 'api';
   const common = {
     model: config.model,
     system: system(),
@@ -1045,6 +1052,10 @@ function makeAgent(cc) {
       resume: ccResume?.session === sid ? ccResume.state : null,
       onResume: (state) => { ccResume = { session: sid, state }; },
     });
+    return;
+  }
+  if (agy) {
+    agent = new AntigravityAgent({ ...common, executable: agy.executable, cwd: WORKDIR });
     return;
   }
   agent = new Agent({
@@ -1218,7 +1229,7 @@ function applyPendingFold() {
 // ---------- the memory pass ----------
 // Facts come only from here: what the fold call returns, and a pass over a conversation as it ends.
 async function sideRoute() {
-  return { provider: config.provider, model: config.model, cc: await claudeCodeRoute(), credsFor: (m) => credsFor(config.provider, m), cwd: WORKDIR, chatThinking: CHAT_THINKING };
+  return { provider: config.provider, model: config.model, cc: await claudeCodeRoute(), agy: await antigravityRoute(), credsFor: (m) => credsFor(config.provider, m), cwd: WORKDIR, chatThinking: CHAT_THINKING };
 }
 async function learnFacts(facts) {
   const added = [];
@@ -1381,12 +1392,12 @@ async function readyAgent() {
   if (!session) { session = newSession(config.provider, config.model); liveBlocks.clear(); agent = null; pruneSessions(); }
   if (agentStale && agent) { agent = null; }
   agentStale = false;
-  let cc;
-  try { cc = await claudeCodeRoute(); } catch (e) { return aloud(problem('reply', e, { who: PROVIDER_LABELS[config.provider] })); }
-  if (agent && agentRoute !== (cc ? 'claude-code' : 'api')) agent = null; // signed in or out of Claude meanwhile
+  let cc, agy;
+  try { cc = await claudeCodeRoute(); agy = await antigravityRoute(); } catch (e) { return aloud(problem('reply', e, { who: PROVIDER_LABELS[config.provider] })); }
+  if (agent && agentRoute !== (cc ? 'claude-code' : agy ? 'antigravity' : 'api')) agent = null; // signed in or out meanwhile
   if (!agent) {
-    try { const c = await credsFor(); credsBaseUrl = c.baseUrl; credsAccountId = c.accountId; } catch { credsBaseUrl = undefined; credsAccountId = undefined; }
-    makeAgent(cc);
+    try { const c = (cc || agy) ? {} : await credsFor(); credsBaseUrl = c.baseUrl; credsAccountId = c.accountId; } catch { credsBaseUrl = undefined; credsAccountId = undefined; }
+    makeAgent(cc, agy);
   }
   return null;
 }
@@ -1784,6 +1795,7 @@ async function signOut(provider) {
   if (loggingIn === provider) cancelLogin();
   try {
     if (provider === 'local') { for (const x of servers()) { await auth.removeLocalEndpoint(x.id); forgetLocal(x.id); } local.status.clear(); }
+    else if (provider === ANTIGRAVITY_PROVIDER) { forgetAntigravity(); await auth.clearCredentials(ANTIGRAVITY_PROVIDER); }
     else {
       // Claude Code here is Jarvis' own copy, so this signs only Jarvis out.
       if (provider === 'anthropic' && await auth.hasClaudeCodeLogin()) await signOutOfClaudeCode(auth);
@@ -2975,7 +2987,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
   let m;
   try { m = JSON.parse(line); } catch { return; }
   if (m.type === 'menu') onMenu(m.id, m.via).catch((e) => console.error('menu', e));
-  else if (m.type === 'panel_open') { panelOpen = true; panelAt = Date.now(); logLine('panel_open', {}); if (VOICE_OK) send({ type: 'voice_mics' }); Promise.all([refreshAuth(), signedIn.get('local') && syncLocal(), tts().local && speech.checkLocal()]).catch(() => {}).finally(() => { panel(); refreshCatalogs(); }); refreshCodex(); }
+  else if (m.type === 'panel_open') { panelOpen = true; panelAt = Date.now(); logLine('panel_open', {}); if (VOICE_OK) send({ type: 'voice_mics' }); Promise.all([refreshAuth(), signedIn.get('local') && syncLocal(), signedIn.get(ANTIGRAVITY_PROVIDER) && syncAntigravity(), tts().local && speech.checkLocal()]).catch(() => {}).finally(() => { panel(); refreshCatalogs(); }); refreshCodex(); }
   else if (m.type === 'diagnostics') { shellInfo?.(m); shellInfo = null; }
   else if (m.type === 'panel_closed') { panelOpen = false; logLine('panel_closed', { why: String(m.why ?? ''), ms: Date.now() - panelAt }); }
   else if (m.type === 'panel_key' && typeof m.provider === 'string' && typeof m.key === 'string') {
@@ -3085,6 +3097,7 @@ await refreshAuth();
 if (oauthOn.get('anthropic')) claudeCode.start();
 // Before ensureModel, so a local model that's picked is still there (and an OpenRouter or OpenCode one).
 if (signedIn.get('local')) await syncLocal();
+if (signedIn.get(ANTIGRAVITY_PROVIDER)) await syncAntigravity();
 await catalogs.load();
 ensureModel();
 refreshCatalogs();
